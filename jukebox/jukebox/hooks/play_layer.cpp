@@ -44,8 +44,6 @@ class $modify(JBPlayLayer, PlayLayer) {
                 m_fields->m_shuffleAttemptCounter = 0;
                 this->shuffleToRandomNong();
             }
-        } else {
-            Notification::create(fmt::format("JB Debug: setting shuffleX = {}", shuffleX), NotificationIcon::Warning, 2.0f)->show();
         }
 
         PlayLayer::resetLevel();
@@ -60,26 +58,19 @@ class $modify(JBPlayLayer, PlayLayer) {
         auto* level = this->m_level;
         if (!level) { return; }
 
-        int rawID = level->m_songID;
-        int songID = rawID;
+        int songID = level->m_songID;
         if (songID == 0) {
             songID = (-level->m_audioTrack) - 1;
         }
-        songID = NongManager::get().adjustSongID(songID, rawID == 0);
+        songID = NongManager::get().adjustSongID(songID, level->m_songID == 0);
 
         auto nongsOpt = NongManager::get().getNongs(songID);
-        if (!nongsOpt.has_value()) {
-            Notification::create(
-                fmt::format("JB Debug: No nongs for ID {} (raw {})", songID, rawID),
-                NotificationIcon::Warning,
-                2.5f
-            )->show();
-            return;
-        }
+        if (!nongsOpt.has_value()) { return; }
 
         Nongs* nongs = nongsOpt.value();
         std::string activeID = nongs->active()->metadata()->uniqueID;
 
+        // Collect all downloaded mashups/NONGs across locals(), youtube(), and hosted() (Song File Hub)
         std::vector<Song*> candidates;
         auto addIfValid = [&](Song* song) {
             if (!song) { return; }
@@ -91,15 +82,9 @@ class $modify(JBPlayLayer, PlayLayer) {
 
         for (auto& local : nongs->locals()) { addIfValid(local.get()); }
         for (auto& ytSong : nongs->youtube()) { addIfValid(ytSong.get()); }
+        for (auto& hostedSong : nongs->hosted()) { addIfValid(hostedSong.get()); }
 
-        if (candidates.empty()) {
-            Notification::create(
-                fmt::format("JB Debug: ID {} has 0 other songs (L:{} Y:{})", songID, nongs->locals().size(), nongs->youtube().size()),
-                NotificationIcon::Warning,
-                2.5f
-            )->show();
-            return;
-        }
+        if (candidates.empty()) { return; }
 
         std::random_device rd;
         std::mt19937 gen(rd());
@@ -107,7 +92,7 @@ class $modify(JBPlayLayer, PlayLayer) {
         Song* chosen = candidates[dis(gen)];
 
         if (auto err = NongManager::get().setActiveSong(songID, chosen->metadata()->uniqueID); err.isErr()) {
-            Notification::create(fmt::format("JB Error: {}", err.unwrapErr()), NotificationIcon::Error, 2.5f)->show();
+            log::error("Jukebox shuffle: failed to set active song: {}", err.unwrapErr());
             return;
         }
 
@@ -124,4 +109,3 @@ class $modify(JBPlayLayer, PlayLayer) {
         )->show();
     }
 };
-
