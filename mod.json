@@ -97,13 +97,19 @@
       "description": "Try to autocomplete song info from metadata when adding. Causes a tiny bit of lag after picking a song file. Will not show characters that aren't included in the font that Geometry Dash uses.",
       "default": false
     },
-    "shuffle-every-x-attempts": {
-      "name": "Shuffle Every X Attempts",
-      "description": "Automatically switch to a different random saved NONG/mashup every X attempts in the current level session. Set to 0 to disable.",
-      "type": "int",
-      "default": 0,
-      "min": 0
-    }
+   		"shuffle-every-x-attempts": {
+			"name": "Shuffle Every X Attempts",
+			"description": "Automatically switch to a different random saved NONG/mashup every X attempts in the current level session. Set to 0 to disable.",
+			"type": "int",
+			"default": 0,
+			"min": 0
+		},
+		"shuffle-notification": {
+			"name": "Show Shuffle Popup",
+			"description": "Show a notification popup whenever the mashup shuffles.",
+			"type": "bool",
+			"default": true
+		}
   },
   "resources": {
     "spritesheets": {
