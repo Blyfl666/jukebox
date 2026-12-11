@@ -48,7 +48,6 @@ class $modify(JBPlayLayer, PlayLayer) {
 
         PlayLayer::resetLevel();
 
-        // Force Geometry Dash to load the newly selected NONG file from MusicDownloadManager::pathForSong
         if (m_fields->m_needsMusicReload) {
             m_fields->m_needsMusicReload = false;
             this->startMusic();
@@ -71,20 +70,26 @@ class $modify(JBPlayLayer, PlayLayer) {
         Nongs* nongs = nongsOpt.value();
         std::string activeID = nongs->active()->metadata()->uniqueID;
 
-        std::vector<LocalSong*> candidates;
-        for (auto& local : nongs->locals()) {
-            if (local->metadata()->uniqueID == activeID) { continue; }
-            const auto path = local->path();
-            if (!path.has_value() || !asp::fs::exists(path.value())) { continue; }
-            candidates.push_back(local.get());
-        }
+        // Collect all downloaded mashups/NONGs across locals(), yt(), and indexSongs()
+        std::vector<Song*> candidates;
+        auto addIfValid = [&](Song* song) {
+            if (!song) { return; }
+            if (song->metadata()->uniqueID == activeID) { return; }
+            const auto path = song->path();
+            if (!path.has_value() || !asp::fs::exists(path.value())) { return; }
+            candidates.push_back(song);
+        };
+
+        for (auto& local : nongs->locals()) { addIfValid(local.get()); }
+        for (auto& ytSong : nongs->yt()) { addIfValid(ytSong.get()); }
+        for (auto& idxSong : nongs->indexSongs()) { addIfValid(idxSong.get()); }
 
         if (candidates.empty()) { return; }
 
         std::random_device rd;
         std::mt19937 gen(rd());
         std::uniform_int_distribution<> dis(0, static_cast<int>(candidates.size()) - 1);
-        LocalSong* chosen = candidates[dis(gen)];
+        Song* chosen = candidates[dis(gen)];
 
         if (auto err = NongManager::get().setActiveSong(songID, chosen->metadata()->uniqueID); err.isErr()) {
             log::error("Jukebox shuffle: failed to set active song: {}", err.unwrapErr());
