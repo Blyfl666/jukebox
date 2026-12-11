@@ -70,7 +70,7 @@ class $modify(JBPlayLayer, PlayLayer) {
         Nongs* nongs = nongsOpt.value();
         std::string activeID = nongs->active()->metadata()->uniqueID;
 
-        // Collect all downloaded mashups/NONGs across locals(), yt(), and indexSongs()
+        // Collect all downloaded mashups/NONGs across locals() and youtube()
         std::vector<Song*> candidates;
         auto addIfValid = [&](Song* song) {
             if (!song) { return; }
@@ -81,8 +81,7 @@ class $modify(JBPlayLayer, PlayLayer) {
         };
 
         for (auto& local : nongs->locals()) { addIfValid(local.get()); }
-        for (auto& ytSong : nongs->yt()) { addIfValid(ytSong.get()); }
-        for (auto* idxSong : nongs->indexSongs()) { addIfValid(idxSong); }
+        for (auto& ytSong : nongs->youtube()) { addIfValid(ytSong.get()); }
 
         if (candidates.empty()) { return; }
 
