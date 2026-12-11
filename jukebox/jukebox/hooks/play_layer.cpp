@@ -102,10 +102,13 @@ class $modify(JBPlayLayer, PlayLayer) {
             engine->stopAllMusic(true);
         }
 
-        Notification::create(
-            fmt::format("Shuffled to: {}", chosen->metadata()->name),
-            NotificationIcon::Info,
-            1.5f
-        )->show();
+               if (Mod::get()->getSettingValue<bool>("shuffle-notification")) {
+            Notification::create(
+                fmt::format("Shuffled to: {}", chosen->metadata()->name),
+                NotificationIcon::Info,
+                1.5f
+            )->show();
+        }
+
     }
 };
