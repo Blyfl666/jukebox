@@ -82,7 +82,7 @@ class $modify(JBPlayLayer, PlayLayer) {
 
         for (auto& local : nongs->locals()) { addIfValid(local.get()); }
         for (auto& ytSong : nongs->yt()) { addIfValid(ytSong.get()); }
-        for (auto& idxSong : nongs->indexSongs()) { addIfValid(idxSong.get()); }
+        for (auto* idxSong : nongs->indexSongs()) { addIfValid(idxSong); }
 
         if (candidates.empty()) { return; }
 
