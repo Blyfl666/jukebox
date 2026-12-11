@@ -2,6 +2,7 @@
 #include <Geode/binding/GJGameLevel.hpp>
 #include <Geode/binding/FMODAudioEngine.hpp>
 #include <Geode/binding/MusicDownloadManager.hpp>
+#include <Geode/ui/Notification.hpp>
 #include <Geode/loader/Mod.hpp>
 #include <Geode/loader/Log.hpp>
 #include <asp/fs/fs.hpp>
@@ -22,18 +23,19 @@ class $modify(JBPlayLayer, PlayLayer) {
     struct Fields {
         int64_t m_shuffleAttemptCounter = 0;
         bool m_hasEnteredFirstAttempt = false;
+        bool m_needsMusicReload = false;
     };
 
     void onEnter() {
         PlayLayer::onEnter();
         m_fields->m_shuffleAttemptCounter = 0;
         m_fields->m_hasEnteredFirstAttempt = false;
+        m_fields->m_needsMusicReload = false;
     }
 
     void resetLevel() {
         int64_t shuffleX = Mod::get()->getSettingValue<int64_t>("shuffle-every-x-attempts");
 
-        // Skip counting the initial resetLevel() that fires when first loading into the level
         if (!m_fields->m_hasEnteredFirstAttempt) {
             m_fields->m_hasEnteredFirstAttempt = true;
         } else if (shuffleX > 0) {
@@ -45,6 +47,12 @@ class $modify(JBPlayLayer, PlayLayer) {
         }
 
         PlayLayer::resetLevel();
+
+        // Force Geometry Dash to load the newly selected NONG file from MusicDownloadManager::pathForSong
+        if (m_fields->m_needsMusicReload) {
+            m_fields->m_needsMusicReload = false;
+            this->startMusic();
+        }
     }
 
     void shuffleToRandomNong() {
@@ -83,9 +91,16 @@ class $modify(JBPlayLayer, PlayLayer) {
             return;
         }
 
-        // Stop the currently cached background music so PlayLayer::resetLevel() loads the newly selected NONG
+        m_fields->m_needsMusicReload = true;
+
         if (auto* engine = FMODAudioEngine::sharedEngine()) {
             engine->stopAllMusic(true);
         }
+
+        Notification::create(
+            fmt::format("Shuffled to: {}", chosen->metadata()->name),
+            NotificationIcon::Info,
+            1.5f
+        )->show();
     }
 };
